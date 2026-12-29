@@ -28,9 +28,12 @@ enum Navigation {
     }
 
     private static func checked(_ input: String) -> URL? {
-        guard let url = URL(string: input), let host = url.host, !host.isEmpty,
-              url.user == nil, url.password == nil, ["https", "http"].contains(url.scheme?.lowercased())
-        else { return nil }
+        guard let url = URL(string: input), isWebURL(url) else { return nil }
         return url
+    }
+
+    static func isWebURL(_ url: URL) -> Bool {
+        ["https", "http"].contains(url.scheme?.lowercased()) && url.host?.isEmpty == false &&
+            url.user == nil && url.password == nil
     }
 }

@@ -38,6 +38,16 @@ test('Windows shortcuts', () => {
     assert.deepEqual(shortcut({...k, code:'KeyC', shift:true}, true), ['copyAll']);
     assert.equal(shortcut({...k, code:'KeyC'}, true), undefined);
 });
+test('history shortcut works in both views and keeps the homepage shortcut separate', () => {
+    const k = {type:'keyDown', control:true, code:'KeyH'};
+    assert.deepEqual(shortcut(k, false), ['history']);
+    assert.deepEqual(shortcut(k, true), ['history']);
+    assert.deepEqual(shortcut({...k, shift:true}, true), ['home']);
+    assert.equal(shortcut({...k, isComposing:true}, false), undefined);
+    assert.equal(shortcut({...k, code:'KeyR'}, true, true, true), undefined);
+    assert.equal(shortcut({type:'keyDown', key:'ArrowLeft', alt:true}, true, true, true), undefined);
+    assert.deepEqual(shortcut({...k, code:'KeyL'}, false, true, true), ['focusAddress']);
+});
 test('drag and resize use original bounds, preserving the opposite corner', () => {
     const origin = {x:50, y:50, width:600, height:400};
     assert.deepEqual(boundsAt(origin, 1, -5, '', 340, 245), {...origin, x:51, y:45});

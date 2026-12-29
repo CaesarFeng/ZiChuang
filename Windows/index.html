@@ -23,6 +23,9 @@
     <button id="home" data-command="home" aria-label="主页" title="主页 (Ctrl + Shift + H)">
       <svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8m-16-2v11h5v-6h4v6h5V9"/></svg>
     </button>
+    <button id="historyButton" data-command="history" aria-label="历史记录" aria-haspopup="dialog" title="历史记录 (Ctrl + H)">
+      <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 6v5h5M12 7v5l3.5 2"/></svg>
+    </button>
     <div class="location">
       <input id="address" type="text" aria-label="地址或搜索词" placeholder="输入网址或搜索" autocomplete="off" spellcheck="false">
     </div>
@@ -46,6 +49,49 @@
   </main>
   <div id="edges" aria-hidden="true" hidden></div>
   <div id="notice" role="status" hidden></div>
+
+  <dialog id="history" aria-labelledby="historyTitle">
+    <div class="panel">
+      <div class="row">
+        <h1 id="historyTitle">历史记录</h1>
+        <output id="historyCount" for="historySearch"></output>
+        <button id="historyClear">清空历史记录</button>
+        <button id="historyClose" aria-label="关闭历史记录" title="关闭 (Esc)">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+        <input id="historySearch" type="search" placeholder="搜索标题或网址" aria-label="搜索标题或网址"
+               autocomplete="off" spellcheck="false" autofocus>
+      </label>
+      <div id="historyError" role="alert" hidden></div>
+      <ul id="historyList" aria-label="最近访问的网页"></ul>
+      <div id="historyEmpty" role="status" hidden></div>
+    </div>
+  </dialog>
+  <template id="historyRow">
+    <li>
+      <button class="historyOpen">
+        <span class="historyTitle" dir="auto"></span>
+        <span class="historyURL"></span>
+        <time></time>
+      </button>
+      <button class="historyRemove" title="删除这条记录">
+        <svg viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>
+      </button>
+    </li>
+  </template>
+  <dialog id="historyConfirm" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div class="panel">
+      <h1 id="confirmTitle">清空全部历史记录？</h1>
+      <div id="confirmText">将删除字窗在这台电脑上保存的全部浏览记录。此操作无法撤销。</div>
+      <div class="row">
+        <button id="historyCancel" autofocus>取消</button>
+        <button id="historyConfirmClear">全部清空</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="settings" aria-labelledby="settingsTitle">
     <div class="panel">
@@ -85,13 +131,23 @@
   </dialog>
   <dialog id="help" aria-labelledby="helpTitle">
     <div class="panel">
-      <h1 id="helpTitle">快捷键提醒</h1>
+      <div class="row">
+        <h1 id="helpTitle">快捷键提醒</h1>
+        <small>松开 Ctrl 收起</small>
+      </div>
+      <div id="visibilityShortcut">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M9.5 5.3A12 12 0 0 1 22 12a18 18 0 0 1-3.3 4.1M6.1 6.1A17 17 0 0 0 2 12c2.6 4.5 6 7 10 7a11 11 0 0 0 4.8-1.1M10 10a3 3 0 0 0 4 4"/></svg>
+        <strong>全局隐藏或显示字窗</strong>
+        <kbd>Ctrl + Alt + H</kbd>
+        <span id="visibilityHint"></span>
+      </div>
       <div class="commands">
         <section>
           <h2>浏览</h2>
           <div>纯文字模式<kbd>Ctrl + Shift + R</kbd></div>
           <div>返回网页<kbd>Esc</kbd></div>
           <div>地址栏<kbd>Ctrl + L</kbd></div>
+          <div>历史记录<kbd>Ctrl + H</kbd></div>
           <div>后退 / 前进<kbd>Alt + ← / →</kbd></div>
           <div>刷新<kbd>Ctrl + R</kbd></div>
           <div>主页<kbd>Ctrl + Shift + H</kbd></div>
@@ -114,7 +170,6 @@
           <div>恢复字号<kbd>Ctrl + 0</kbd></div>
         </section>
       </div>
-      <small>松开 Ctrl 收起</small>
     </div>
   </dialog>
 </body>

@@ -4,6 +4,7 @@ import WebKit
 private extension NSToolbarItem.Identifier {
     static let previous = Self("previous"), next = Self("next"), refresh = Self("refresh")
     static let home = Self("home"), location = Self("location"), read = Self("read"), colors = Self("colors")
+    static let history = Self("history")
 }
 
 final class AddressField: NSTextField {
@@ -19,7 +20,7 @@ final class AddressField: NSTextField {
 extension Browser: NSToolbarDelegate, NSTextFieldDelegate {
     // NSToolbar overflows an item before it compresses a custom view.
     func fitAddress(to width: CGFloat) {
-        address.preferredWidth = min(920, max(130, floor(width - 450)))
+        address.preferredWidth = min(920, max(130, floor(width - 490)))
         address.placeholderString = width < 670 ? "网址或搜索" : "输入网址或搜索（必应）"
     }
 
@@ -50,7 +51,7 @@ extension Browser: NSToolbarDelegate, NSTextFieldDelegate {
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.previous, .next, .refresh, .home, .flexibleSpace, .location, .flexibleSpace, .read, .colors]
+        [.previous, .next, .refresh, .home, .history, .flexibleSpace, .location, .flexibleSpace, .read, .colors]
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -83,6 +84,9 @@ extension Browser: NSToolbarDelegate, NSTextFieldDelegate {
         case .home:
             configure("回到示例页", "house", #selector(home))
             item.visibilityPriority = .low
+        case .history:
+            configure("历史记录（⌘Y）", "clock.arrow.circlepath", #selector(showHistory))
+            item.visibilityPriority = .high
         case .location:
             item.label = "地址"
             item.view = address

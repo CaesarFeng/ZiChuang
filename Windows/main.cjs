@@ -1,9 +1,11 @@
 'use strict';
 
-const {app, BrowserWindow, WebContentsView, Menu, ipcMain, screen} = require('electron');
+const {app, BrowserWindow, WebContentsView, Menu, ipcMain, screen, globalShortcut} = require('electron');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {ReadingSession} = require('./session.cjs');
+const {BrowsingHistory, trackHistory} = require('./history.cjs');
+const {showWindow, registerVisibilityShortcut} = require('./visibility.cjs');
 const {allowedURL, address, shortcut, boundsAt} = require('./controls.cjs');
 
 const resource = name => path.join(__dirname, '..', 'Resources', name);
@@ -14,6 +16,7 @@ const shellURL = pathToFileURL(path.join(__dirname, 'index.html')).href;
 const safe = {contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true,
     webviewTag: false, devTools: false, navigateOnDragDrop: false};
 const bar = 54, minWidth = 340, minHeight = 245;
+const windows = process.platform === 'win32';
 const allowed = url => allowedURL(url, samples);
 
 function createBrowser() {
@@ -31,6 +34,11 @@ function createBrowser() {
     const web = view.webContents;
     const reader = new ReadingSession({web, send, allowed});
     const history = web.navigationHistory;
+    let historyVisible = false;
+    const visits = new BrowsingHistory(path.join(app.getPath('userData'), 'history.json'), () => {
+        if (historyVisible) sendHistory('historyUpdate');
+    });
+    trackHistory(web, visits);
     let attached = false, overlay = false, pin = false, ready = false;
     let dragTimer, helpTimer, helpVisible = false, restorePage = false;
 
@@ -66,6 +74,10 @@ function createBrowser() {
         send('nav', {url: url.startsWith('file:') ? '' : url,
             back: history.canGoBack(), forward: history.canGoForward(), loading: web.isLoading()});
     }
+    function sendHistory(type) {
+        send(type, visits.entries);
+        if (visits.error) send('historyError', visits.error);
+    }
     function load(url) {
         if (!allowed(url)) return send('notice', '请输入有效的 HTTP 或 HTTPS 网址');
         reader.exit();
@@ -77,6 +89,10 @@ function createBrowser() {
     function endDrag() {
         clearInterval(dragTimer);
         dragTimer = undefined;
+    }
+    function endInteraction() {
+        endDrag();
+        cancelHelp();
     }
     function startDrag(edge = '') {
         if (!reader.reading || overlay || win.isMaximized() || dragTimer) return;
@@ -97,6 +113,8 @@ function createBrowser() {
             ready = true;
             showPage();
             win.show();
+            send('visibilityShortcut', windows && !app.commandLine.hasSwitch('zc-no-global-shortcut') &&
+                registerVisibilityShortcut(app, globalShortcut, win, endInteraction));
             load(samples[0]);
             break;
         case 'overlay':
@@ -114,6 +132,17 @@ function createBrowser() {
         case 'dragStart': startDrag(); break;
         case 'resizeStart': startDrag(data); break;
         case 'go': load(address(data)); break;
+        case 'history':
+            if (!historyVisible) visits.flush();
+            historyVisible = true;
+            sendHistory('history');
+            break;
+        case 'historyClose': historyVisible = false; break;
+        case 'historyRemove': visits.remove(data); break;
+        case 'historyClear': visits.clear(); break;
+        case 'historyOpen':
+            if (visits.entries.some(item => item.url === data)) load(data);
+            break;
         case 'back':
         case 'forward':
             if (reader.reading) reader.history(type === 'back');
@@ -168,7 +197,7 @@ function createBrowser() {
             return;
         }
         if (input.type === 'keyDown') cancelHelp();
-        const action = shortcut(input, reader.reading, overlay);
+        const action = shortcut(input, reader.reading, overlay, historyVisible);
         if (!action) return;
         event.preventDefault();
         if (input.isAutoRepeat && !['scroll', 'font'].includes(action[0])) return;
@@ -204,9 +233,11 @@ function createBrowser() {
         web.on(event, navigation);
     web.on('render-process-gone', () => send('notice', '网页进程已关闭，请刷新页面'));
     win.on('resize', layout);
-    win.on('blur', () => { endDrag(); cancelHelp(); });
+    win.on('blur', endInteraction);
+    app.on('second-instance', () => { if (ready) showWindow(win); });
     win.on('closed', () => {
         ready = false;
+        visits.flush();
         clearTimeout(helpTimer);
         endDrag();
         ipcMain.removeListener('command', ipc);
@@ -218,6 +249,10 @@ function createBrowser() {
     return {win, web, reader};
 }
 
-if (process.platform === 'win32') app.setAppUserModelId('ZiChuang.Reader');
-app.on('window-all-closed', () => app.quit());
-app.whenReady().then(createBrowser);
+if (windows) app.setAppUserModelId('ZiChuang.Reader');
+if (windows && !app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on('window-all-closed', () => app.quit());
+    app.whenReady().then(createBrowser);
+}

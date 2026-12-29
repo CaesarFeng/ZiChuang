@@ -30,10 +30,11 @@ function address(raw) {
     return 'https://www.bing.com/search?q=' + encodeURIComponent(text);
 }
 
-function shortcut(input, reading, modal) {
+function shortcut(input, reading, modal, inHistory) {
     if (input.type !== 'keyDown' || input.isComposing || input.meta) return;
     const {key, code, control, shift, alt} = input;
     if (key === 'Escape') return ['escape'];
+    if (inHistory && !(control && !alt && !shift && ['KeyH', 'KeyL', 'KeyW', 'Comma'].includes(code))) return;
     if (control) {
         if (alt) return !shift && code === 'KeyP' ? ['pinToggle'] : undefined;
         if (code === 'Equal' || code === 'NumpadAdd') return ['font', 1];
@@ -46,6 +47,7 @@ function shortcut(input, reading, modal) {
         }
         if (code === 'Digit0' || code === 'Numpad0') return ['font', 0];
         if (code === 'KeyL') return ['focusAddress'];
+        if (code === 'KeyH') return ['history'];
         if (code === 'Comma') return ['settings'];
         if (code === 'KeyR') return ['reload'];
         if (code === 'KeyW') return ['close'];

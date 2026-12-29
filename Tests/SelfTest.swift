@@ -98,6 +98,8 @@ final class SelfTest {
         try check(b.address.window == win && b.address.frame.width >= 130 && b.readButton?.window == win, "visible navigation controls")
         print("toolbar", b.bar.visibleItems?.map { $0.itemIdentifier.rawValue } ?? [])
         try check(b.bar.visibleItems?.contains { $0.itemIdentifier.rawValue == "colors" } == true, "palette visible")
+        try check(b.bar.visibleItems?.contains { $0.itemIdentifier.rawValue == "history" && $0.image != nil } == true,
+                  "history button visible")
         let article = try await b.extract()
         print("Home article", article.blocks.map { String($0.text.prefix(10)) })
         try check(article.blocks.first?.text == "雾散以前" && article.blocks.count == 9, "clean home article")
@@ -193,6 +195,7 @@ final class SelfTest {
         print("minimum width \(win.frame.width), address \(b.address.frame), read button \(String(describing:b.readButton?.frame))")
         print("small toolbar", b.bar.visibleItems?.map { $0.itemIdentifier.rawValue } ?? [])
         try check(win.frame.width >= Browser.normalMin.width && b.address.window != nil, "bar fits when leaving tiny reader")
+        try check(b.history.visits.isEmpty, "bundled examples stay out of history")
         b.focusLocation()
         try check(b.address.currentEditor() != nil, "focus address")
         win.setFrame(originalFrame, display: true)
@@ -284,6 +287,8 @@ final class SelfTest {
         try await until { web.url == b.homeURL && !web.isLoading }
         try check(!b.reading, "direct reading cannot load arbitrary local files")
         try await shortcutChecks()
+        try await historyChecks(base: "http://\(base)")
+        try await globalHideChecks()
         print("Screenshots \(output.path)")
     }
 }

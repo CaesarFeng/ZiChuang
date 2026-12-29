@@ -4,6 +4,9 @@ const $ = id => document.getElementById(id);
 const { send, on } = window.zc;
 const reader = $("reader"), pages = $("pages"), pager = $("pager");
 const settings = $("settings"), help = $("help"), address = $("address");
+const historyPanel = $("history"), historyConfirm = $("historyConfirm");
+const historySearch = $("historySearch"), historyList = $("historyList");
+const dialogs = [settings, historyPanel, historyConfirm, help];
 let reading = false, locationText = "", noticeTimer, overlay = false;
 
 function notify(message) {
@@ -19,10 +22,18 @@ function panel(dialog, visible) {
         if (!overlay) send("overlay", true);
         dialog.showModal();
         dialog.scrollTop = 0;
+        if (dialog === settings) panel(historyPanel, false);
+        if (dialog === historyPanel) panel(settings, false);
     } else {
+        if (dialog === historyPanel) {
+            panel(historyConfirm, false);
+            send("historyClose");
+            historyList.replaceChildren();
+            historySearch.value = "";
+        }
         dialog.close();
     }
-    const active = help.open || settings.open;
+    const active = dialogs.some(item => item.open);
     if (!active && overlay) {
         send("overlay", false);
         if (reading) reader.focus({preventScroll: true});
@@ -30,7 +41,7 @@ function panel(dialog, visible) {
     overlay = active;
 }
 
-for (const dialog of [settings, help]) {
+for (const dialog of dialogs) {
     dialog.addEventListener("cancel", event => {
         event.preventDefault();
         panel(dialog, false);
@@ -57,6 +68,89 @@ address.addEventListener("keydown", event => {
         address.blur();
     }
 });
+
+// The local shell only receives visits on demand. Keep titles and URLs inert
+// and ask the main process to open a URL still present in the saved list.
+function filterHistory() {
+    const query = historySearch.value.trim().toLowerCase();
+    let count = 0;
+    for (const row of historyList.children) {
+        row.hidden = !row.dataset.search.includes(query);
+        if (!row.hidden) count++;
+    }
+    $("historyCount").textContent = count + " 条";
+    $("historyEmpty").textContent = historyList.childElementCount ? "没有匹配的历史记录" : "暂无历史记录";
+    $("historyEmpty").hidden = count > 0;
+    historyList.hidden = count === 0;
+}
+
+function renderHistory(visits) {
+    const focused = document.activeElement;
+    const selected = focused.closest("li");
+    const index = [...historyList.querySelectorAll("li:not([hidden])")].indexOf(selected);
+    const selectedURL = selected?.querySelector(".historyURL")?.textContent;
+    let sameVisit;
+    const today = new Date(), yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    const time = new Intl.DateTimeFormat("zh-CN", {hour: "2-digit", minute: "2-digit", hour12: false});
+    const calendar = new Intl.DateTimeFormat("zh-CN");
+    const rows = document.createDocumentFragment();
+    for (const {url, title, visitedAt} of visits) {
+        const row = $("historyRow").content.firstElementChild.cloneNode(true);
+        const open = row.querySelector(".historyOpen"), remove = row.querySelector(".historyRemove");
+        const date = new Date(visitedAt), stamp = row.querySelector("time");
+        const day = date.toDateString() === today.toDateString() ? "今天" :
+            date.toDateString() === yesterday.toDateString() ? "昨天" : calendar.format(date);
+        stamp.dateTime = date.toISOString();
+        stamp.textContent = day + "\n" + time.format(date);
+        row.querySelector(".historyTitle").textContent = title;
+        row.querySelector(".historyURL").textContent = url;
+        let decoded = "";
+        try { decoded = decodeURI(url); } catch { /* keep searching the original URL */ }
+        row.dataset.search = [title, url, decoded].join("\n").toLowerCase();
+        open.title = title + "\n" + url;
+        open.onclick = () => {
+            panel(historyPanel, false);
+            send("historyOpen", url);
+        };
+        remove.setAttribute("aria-label", "删除记录 " + title);
+        remove.onclick = () => send("historyRemove", url);
+        if (url === selectedURL) sameVisit = row;
+        rows.append(row);
+    }
+    historyList.replaceChildren(rows);
+    $("historyClear").disabled = visits.length === 0;
+    $("historyError").hidden = true;
+    filterHistory();
+    if (index >= 0) {
+        const visible = historyList.querySelectorAll("li:not([hidden])");
+        const row = sameVisit && !sameVisit.hidden ? sameVisit : visible[Math.min(index, visible.length - 1)];
+        (row?.querySelector(focused.matches(".historyRemove") ? ".historyRemove" : ".historyOpen") || historySearch).focus();
+    }
+}
+
+historySearch.oninput = () => { filterHistory(); historyList.scrollTop = 0; };
+historyPanel.onkeydown = event => {
+    if (event.isComposing || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const search = event.target === historySearch;
+    if (search && event.key === "Enter") {
+        historyList.querySelector("li:not([hidden]) .historyOpen")?.click();
+    } else if ((search || historyList.contains(event.target)) && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+        event.preventDefault();
+        const rows = [...historyList.querySelectorAll("li:not([hidden])")];
+        const next = rows.indexOf(event.target.closest("li")) + (event.key === "ArrowDown" ? 1 : -1);
+        if (next < 0) historySearch.focus();
+        else rows[next]?.querySelector(event.target.matches(".historyRemove") ? ".historyRemove" : ".historyOpen").focus();
+    }
+};
+$("historyClose").onclick = () => panel(historyPanel, false);
+$("historyClear").onclick = () => panel(historyConfirm, true);
+$("historyCancel").onclick = () => panel(historyConfirm, false);
+$("historyConfirmClear").onclick = () => {
+    panel(historyConfirm, false);
+    historySearch.focus();
+    send("historyClear");
+};
 
 // Only store visual preferences. Page addresses, histories and extracted text stay out of localStorage.
 const defaults = { ink: "#242d2a", paper: "#faf8f1", serif: false, size: 20, transparency: 0, pin: false };
@@ -297,10 +391,29 @@ on((type, data) => {
     case "reading": showReader(data); break;
     case "article": article(data); break;
     case "fragment": jump(data); break;
+    case "visibilityShortcut":
+        $("visibilityShortcut").classList.toggle("unavailable", !data);
+        $("visibilityHint").textContent = data ? "切换到其他应用后也能用。再按一次即可恢复。" :
+            "快捷键暂不可用。若已被其他应用占用，请解除占用后重启字窗。";
+        break;
     case "help": panel(help, data); break;
     case "settings": panel(settings, !settings.open); break;
+    case "history":
+        panel(historyConfirm, false);
+        panel(historyPanel, true);
+        renderHistory(data);
+        historySearch.focus();
+        historySearch.select();
+        break;
+    case "historyUpdate": if (historyPanel.open) renderHistory(data); break;
+    case "historyError":
+        if (!historyPanel.open) { notify(data); break; }
+        $("historyError").textContent = data;
+        $("historyError").hidden = false;
+        break;
     case "focusAddress":
         panel(help, false);
+        panel(historyPanel, false);
         panel(settings, false);
         address.focus();
         address.select();
@@ -317,6 +430,8 @@ on((type, data) => {
     case "scroll": scrollReader(data); break;
     case "escape":
         if (help.open) panel(help, false);
+        else if (historyConfirm.open) panel(historyConfirm, false);
+        else if (historyPanel.open) panel(historyPanel, false);
         else if (settings.open) panel(settings, false);
         else if (reading) send("exit");
         else address.blur();

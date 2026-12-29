@@ -5,7 +5,7 @@ import subprocess
 import threading
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / ".build/ReaderTest.app/Contents/MacOS/ZiChuang"
+APP = ROOT / ".build/字窗本地测试.app/Contents/MacOS/ZiChuang"
 DYNAMIC = """<!doctype html><meta charset="UTF-8"><title>动态页面</title>
 <nav>首页</nav><main><h1>今天的湖面</h1><div id="news"></div></main>
 <script>

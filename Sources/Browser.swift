@@ -40,10 +40,14 @@ final class Browser: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDeleg
     weak var refreshItem: NSToolbarItem?
     weak var readButton: NSButton?
     let settings = ReadingSettings()
+    let history = BrowsingHistory()
     let homeURL = Bundle.main.url(forResource: "Home", withExtension: "html")!
     let chapterURL = Bundle.main.url(forResource: "Chapter", withExtension: "html")!
     let scriptURL = Bundle.main.url(forResource: "Extract", withExtension: "js")!
     lazy var appearancePanel = AppearancePanel(settings: settings)
+    lazy var historyPanel = HistoryPanel(history: history) { [weak self] visit in
+        self?.openVisit(visit)
+    }
     lazy var shortcutReminder = ShortcutReminder(owner: window)
     lazy var bar = makeToolbar()
     private var observers = [NSKeyValueObservation]()
@@ -52,6 +56,9 @@ final class Browser: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDeleg
     private(set) var extracting = false
     private var navigationID = 0
     private var initialReading: WKNavigation?
+    private var historyURL: URL?
+    private var historyUpdate: Task<Void, Never>?
+    private var successfulResponse = true
     private var needsReload = false
     var failedURL: URL?
     var toggleMenuItem: NSMenuItem?
@@ -81,13 +88,16 @@ final class Browser: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDeleg
         web.allowsBackForwardNavigationGestures = true
         web.allowsMagnification = true
         web.setAccessibilityLabel("网页")
-        func observe<Value>(_ keyPath: KeyPath<WKWebView, Value>) {
+        func observe<Value>(_ keyPath: KeyPath<WKWebView, Value>, metadata: Bool = false) {
             observers.append(web.observe(keyPath, options: [.new]) { [weak self] _, _ in
-                DispatchQueue.main.async { self?.refreshNavigation() }
+                DispatchQueue.main.async {
+                    self?.refreshNavigation()
+                    if metadata { self?.scheduleHistoryUpdate() }
+                }
             })
         }
-        observe(\.url)
-        observe(\.title)
+        observe(\.url, metadata: true)
+        observe(\.title, metadata: true)
         observe(\.isLoading)
         observe(\.canGoBack)
         observe(\.canGoForward)
@@ -136,8 +146,7 @@ final class Browser: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDeleg
 
     func canRead(_ url: URL) -> Bool {
         if url.isFileURL { return url.withoutFragment == homeURL || url.withoutFragment == chapterURL }
-        return ["https", "http"].contains(url.scheme?.lowercased()) && url.host?.isEmpty == false &&
-            url.user == nil && url.password == nil
+        return Navigation.isWebURL(url)
     }
 
     func extract(ignoreSelection: Bool = false) async throws -> Article {
@@ -328,11 +337,48 @@ final class Browser: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDeleg
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         navigationID += 1
         failedURL = nil
+        historyUpdate?.cancel()
+        historyURL = nil
+        successfulResponse = true
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if response.isForMainFrame, let http = response.response as? HTTPURLResponse {
+            successfulResponse = http.statusCode < 400
+        }
+        decisionHandler(response.canShowMIMEType ? .allow : .cancel)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         failedURL = nil
         refreshNavigation()
+        if successfulResponse, let url = webView.url, Navigation.isWebURL(url) {
+            historyURL = url
+            history.record(url, title: webView.title)
+        }
+    }
+
+    // A site can update the title or navigate using pushState after didFinish.
+    // Ignore provisional URLs and coalesce changes made while rendering a page.
+    private func scheduleHistoryUpdate() {
+        guard let previous = historyURL else { return }
+        historyUpdate?.cancel()
+        if previous == web.url, !web.isLoading, history.visits.first?.title == previous.host {
+            history.updateTitle(web.title, for: previous)
+            return
+        }
+        historyUpdate = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: 250_000_000) } catch { return }
+            guard let self, let previous = self.historyURL, !self.web.isLoading,
+                  let url = self.web.url, Navigation.isWebURL(url) else { return }
+            if previous == url {
+                self.history.updateTitle(self.web.title, for: url)
+            } else {
+                self.historyURL = url
+                self.history.record(url, title: self.web.title)
+            }
+        }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
@@ -375,6 +421,8 @@ final class Browser: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDeleg
     func windowWillClose(_ notification: Notification) {
         shortcutReminder.stop()
         session?.cancel()
+        historyUpdate?.cancel()
+        if historyPanel.isVisible { historyPanel.close() }
         if appearancePanel.isVisible { appearancePanel.close() }
     }
 }

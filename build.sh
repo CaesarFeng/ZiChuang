@@ -14,13 +14,12 @@ case "$mode" in
         ;;
     --test|--live-test)
         name="字窗本地测试"
-        target=".build/ReaderTest.app"
-        identifier="local.zichuang.test"
+        identifier="local.zichuang.reader.test"
         if [[ "$mode" == "--live-test" ]]; then
             name="字窗网页测试"
-            target=".build/$name.app"
             identifier="local.zichuang.webcheck"
         fi
+        target=".build/$name.app"
         options=(-Onone -D SELF_TEST)
         sources+=(Tests/*.swift)
         resources+=(Tests/extraction.json)
@@ -28,15 +27,14 @@ case "$mode" in
     *) echo "Usage: ./build.sh [--release | --test | --live-test]" >&2; exit 2 ;;
 esac
 
-# Reuse a verified release. Never replace a running, locally signed app in place:
-# recompiling it may require a new macOS authorization for its WebKit storage.
+# Reuse a verified local release. Never replace a running app in place.
 if [[ "$mode" == "--release" && -e "$target" ]]; then
     needs_build=false
     for input in "${sources[@]}" "${resources[@]}" Info.plist build.sh; do
         if [[ "$input" -nt "$target/Contents/MacOS/ZiChuang" ]]; then needs_build=true; fi
     done
     if [[ "$needs_build" == false ]] && codesign --verify --strict "$target" &&
-        [[ "$(plutil -extract CFBundleIdentifier raw "$target/Contents/Info.plist")" == "$identifier" ]]; then
+        [[ "$(plutil -extract CFBundleIdentifier raw "$target/Contents/Info.plist")" == "$identifier".local-* ]]; then
         echo "$target"
         exit 0
     fi
@@ -55,7 +53,16 @@ swiftc -swift-version 5 -module-cache-path .build/ModuleCache \
     "${sources[@]}" -o "$app/Contents/MacOS/ZiChuang"
 cp Info.plist "$app/Contents/"
 cp "${resources[@]}" "$app/Contents/Resources/"
-if [[ "$mode" != "--release" ]]; then
+if [[ "$mode" == "--release" ]]; then
+    # Ad-hoc signatures have no stable signing identity. WebKit looks up its
+    # keychain item by bundle ID, so a changed build must use its own web
+    # profile. Identical builds share the same ID, even at different paths.
+    fingerprint="$(cd "$app/Contents" && shasum -a 256 MacOS/ZiChuang Info.plist Resources/* |
+        shasum -a 256 | cut -c 1-20)"
+    plutil -insert ZiChuangProfileIdentifier -string "$identifier" "$app/Contents/Info.plist"
+    identifier="$identifier.local-$fingerprint"
+    plutil -replace CFBundleIdentifier -string "$identifier" "$app/Contents/Info.plist"
+else
     plutil -replace CFBundleIdentifier -string "$identifier" "$app/Contents/Info.plist"
     plutil -replace CFBundleName -string "$name" "$app/Contents/Info.plist"
     plutil -replace CFBundleDisplayName -string "$name" "$app/Contents/Info.plist"
@@ -63,6 +70,8 @@ fi
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign - --timestamp=none --identifier "$identifier" "$app"
 codesign --verify --strict "$app"
+# Let macOS notice a replaced icon when rebuilding a test bundle in place.
+touch "$app"
 if [[ "$mode" == "--release" ]]; then
     mv "$app" "$target"
     rmdir "$stage"

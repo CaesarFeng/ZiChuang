@@ -26,7 +26,7 @@ extension Browser: NSMenuItemValidation {
         app.addItem(.separator())
         add(app, "纯文字外观…", #selector(showSettings), ",")
         app.addItem(.separator())
-        add(app, "隐藏" + name, #selector(NSApplication.hide(_:)), "h", system: true)
+        add(app, "隐藏或显示字窗", #selector(toggleApplicationVisibility), "h")
         add(app, "退出" + name, #selector(NSApplication.terminate(_:)), "q", system: true)
 
         let edit = submenu("编辑")
@@ -42,6 +42,7 @@ extension Browser: NSMenuItemValidation {
         add(browse, "输入网址", #selector(focusLocation), "l")
         add(browse, "后退", #selector(back), "[")
         add(browse, "前进", #selector(forward), "]")
+        add(browse, "历史记录…", #selector(showHistory), "y")
         add(browse, "刷新或停止", #selector(reloadOrStop), "r")
         add(browse, "示例页", #selector(home), "h", [.command, .shift])
 
@@ -59,6 +60,7 @@ extension Browser: NSMenuItemValidation {
             if m === context {
                 add(m, "后退", #selector(back), "[")
                 add(m, "前进", #selector(forward), "]")
+                add(m, "历史记录…", #selector(showHistory), "y")
                 m.addItem(.separator())
             }
             add(m, "放大文字", #selector(larger), "=")
@@ -79,8 +81,16 @@ extension Browser: NSMenuItemValidation {
         NSApp.mainMenu = main
     }
 
+    @objc func toggleApplicationVisibility() {
+        (NSApp.delegate as? Application)?.toggleVisibility()
+    }
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
+        case #selector(toggleApplicationVisibility):
+            let global = (NSApp.delegate as? Application)?.hideShortcut.isRegistered == true
+            menuItem.title = global ? "全局隐藏或显示字窗" : "隐藏字窗（仅前台）"
+            return true
         case #selector(back): return web.canGoBack && session?.isLoading != true
         case #selector(forward): return web.canGoForward && session?.isLoading != true
         case #selector(reloadOrStop): return !reading

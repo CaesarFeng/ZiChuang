@@ -23,8 +23,8 @@ URL = f"https://github.com/electron/electron/releases/download/v{ELECTRON}/{RUNT
 APP = "ZiChuang/resources/app/"
 EXE = "ZiChuang/ZiChuang.exe"
 SOURCES = {
-    "Windows": ("main.cjs", "preload.cjs", "session.cjs", "controls.cjs",
-                "index.html", "ui.js", "ui.css"),
+    "Windows": ("main.cjs", "preload.cjs", "session.cjs", "controls.cjs", "history.cjs",
+                "visibility.cjs", "index.html", "ui.js", "ui.css"),
     "Resources": ("Home.html", "Chapter.html", "Extract.js", "Reading.css",
                   "Lake.svg", "AppIcon.png", "AppIcon.ico"),
 }

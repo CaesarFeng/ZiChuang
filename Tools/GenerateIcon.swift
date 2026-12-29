@@ -15,14 +15,29 @@ guard let source = CGImageSourceCreateWithData(original as CFData, nil),
       [.first, .last, .premultipliedFirst, .premultipliedLast].contains(master.alphaInfo)
 else { fatalError("Resources/AppIcon.png must be a 1024 × 1024 PNG with transparency") }
 
-func scaledPNG(_ side: Int) throws -> Data {
+func scaledPNG(_ side: Int, macOS: Bool = false) throws -> Data {
     guard let canvas = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8,
                                  bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
         throw CocoaError(.fileWriteUnknown)
     }
     canvas.interpolationQuality = .high
-    canvas.draw(master, in: CGRect(x: 0, y: 0, width: side, height: side))
+    if macOS {
+        // Use one opaque tile on the Mac icon grid. An irregular or partly
+        // transparent rim makes macOS scale the entire logo onto a white tile.
+        let scale = CGFloat(side) / 1024
+        canvas.scaleBy(x: scale, y: scale)
+        let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
+        canvas.addPath(CGPath(roundedRect: tile, cornerWidth: 185.4, cornerHeight: 185.4, transform: nil))
+        canvas.clip()
+        canvas.setFillColor(gray: 0, alpha: 1)
+        canvas.fill(tile)
+        // Place the existing silver mark at the optical center, with the
+        // original transparent outer edge beyond the system mask.
+        canvas.draw(master, in: CGRect(x: -38, y: -26, width: 1104, height: 1104))
+    } else {
+        canvas.draw(master, in: CGRect(x: 0, y: 0, width: side, height: side))
+    }
     let bytes = NSMutableData()
     guard let image = canvas.makeImage(),
           let writer = CGImageDestinationCreateWithData(bytes, UTType.png.identifier as CFString, 1, nil)
@@ -32,19 +47,14 @@ func scaledPNG(_ side: Int) throws -> Data {
     return bytes as Data
 }
 
-var images = [1024: original]
-for side in [16, 24, 32, 48, 64, 128, 256, 512] {
-    images[side] = try scaledPNG(side)
-}
-
 // Use Apple's native writer so the 16- and 32-point non-Retina icons use
 // the legacy formats required by some macOS readers.
 let build = URL(fileURLWithPath: ".build/AppIcon.iconset", isDirectory: true)
 try FileManager.default.createDirectory(at: build, withIntermediateDirectories: true)
 for side in [16, 32, 128, 256, 512] {
     let base = "icon_\(side)x\(side)"
-    try images[side]!.write(to: build.appendingPathComponent(base + ".png"), options: .atomic)
-    try images[side * 2]!.write(to: build.appendingPathComponent(base + "@2x.png"), options: .atomic)
+    try scaledPNG(side, macOS: true).write(to: build.appendingPathComponent(base + ".png"), options: .atomic)
+    try scaledPNG(side * 2, macOS: true).write(to: build.appendingPathComponent(base + "@2x.png"), options: .atomic)
 }
 let iconutil = Process()
 iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
@@ -61,6 +71,7 @@ extension Data {
     }
 }
 let windowsSizes = [16, 24, 32, 48, 64, 128, 256]
+let images = try Dictionary(uniqueKeysWithValues: windowsSizes.map { ($0, try scaledPNG($0)) })
 var ico = Data()
 ico.appendLE(UInt16(0))
 ico.appendLE(UInt16(1))

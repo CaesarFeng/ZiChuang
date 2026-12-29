@@ -56,10 +56,10 @@ final class ReadingSettings: ObservableObject {
         }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = BrowserProfile.defaults) {
         self.defaults = defaults
         var data = defaults.data(forKey: Self.key)
-        let importAppearance = data == nil && Bundle.main.bundleIdentifier == "local.zichuang.reader.v13"
+        let importAppearance = data == nil && BrowserProfile.identifier == "local.zichuang.reader.v13"
         if importAppearance {
             data = UserDefaults(suiteName: "local.zichuang.reader")?.data(forKey: Self.key)
                 ?? UserDefaults(suiteName: "local.zichuang.browser")?.data(forKey: Self.key)
