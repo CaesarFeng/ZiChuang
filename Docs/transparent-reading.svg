@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 370" width="1080" height="370" role="img" aria-labelledby="title description" lang="zh-CN">
+  <title id="title">字窗的透明窗口阅读示意</title>
+  <desc id="description">将背景透明度从 0% 调到 100%，蓝绿色桌面壁纸从正文背后透出来，白色文字始终保持清晰。</desc>
+  <style>
+    text { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #fff }
+    .paper, .start { opacity: 0 }
+    @media (prefers-reduced-motion: no-preference) {
+      .paper { animation: fade 3.8s both }
+      .thumb { animation: move 3.8s both }
+      .level { transform-origin: 759px 213px; animation: grow 3.8s both }
+      .start { animation: hide 3.8s both }
+      .finish { animation: show 3.8s both }
+    }
+    @keyframes fade { 0%, 22% {opacity: 1} 88%, 100% {opacity: 0} }
+    @keyframes move { 0%, 22% {transform: translateX(-218px)} 88%, 100% {transform: translateX(0)} }
+    @keyframes grow { 0%, 22% {transform: scaleX(0)} 88%, 100% {transform: scaleX(1)} }
+    @keyframes hide { 0%, 22% {opacity: 1} 27%, 100% {opacity: 0} }
+    @keyframes show { 0%, 82% {opacity: 0} 88%, 100% {opacity: 1} }
+  </style>
+  <defs>
+    <clipPath id="desktop"><rect width="1080" height="370" rx="22"/></clipPath>
+    <linearGradient id="night" x2=".8" y2="1">
+      <stop stop-color="#102341"/><stop offset=".46" stop-color="#062c39"/><stop offset="1" stop-color="#070e21"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#1ba7a0"/><stop offset="1" stop-color="#1ba7a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="swell" gradientUnits="userSpaceOnUse" x1="320" y1="345" x2="438" y2="26">
+      <stop stop-color="#0e1d40"/><stop offset=".62" stop-color="#16637a"/><stop offset="1" stop-color="#7afcde"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0" x2=".96" y1=".1" y2=".2">
+      <stop stop-color="#111e4f"/><stop offset=".58" stop-color="#123256"/><stop offset="1" stop-color="#277baf"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1=".3" y1=".3" x2=".8" y2=".75">
+      <stop stop-color="#8dfff3"/><stop offset=".27" stop-color="#22c3c2"/><stop offset="1" stop-color="#164389"/>
+    </linearGradient>
+    <linearGradient id="shadow">
+      <stop stop-color="#031321" stop-opacity=".4"/><stop offset=".57" stop-color="#061223" stop-opacity=".34"/><stop offset=".76" stop-color="#061223" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="panel" x2=".4" y2="1">
+      <stop stop-color="#1c3039"/><stop offset="1" stop-color="#121a25"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#desktop)">
+    <rect width="1080" height="370" fill="url(#night)"/>
+    <ellipse cx="820" cy="-12" rx="540" ry="325" fill="url(#haze)"/>
+    <path d="M-10 6C228 73 248 303 514 245S746 21 950-25L1100 400H-10Z" fill="url(#swell)"/>
+    <path d="M-20 79C157 145 286 337 505 310S736 34 911-22C744 57 756 359 638 390H-20Z" fill="url(#arc)"/>
+    <path d="M914-23C775 38 699 353 380 389H1100V-23Z" fill="url(#ribbon)"/>
+    <path d="M1088 2C935 217 827 132 639 375H1100Z" fill="#103461" opacity=".8"/>
+    <path d="M758 375C911 212 1005 260 1096 111V393Z" fill="#0b193b"/>
+    <path d="M396 385C689 349 783 38 910-21" fill="none" stroke="#bcfff7" opacity=".52" stroke-width="2"/>
+    <rect width="1080" height="370" fill="url(#shadow)"/>
+    <rect class="paper" x="46" y="38" width="606" height="294" rx="18" fill="#151d28"/>
+    <text x="85" y="110" font-size="34" font-weight="650">雾散以前</text>
+    <text font-size="25">
+      <tspan x="85" y="170">雾是从近处开始散的。</tspan>
+      <tspan x="85" y="217">先是脚下一级长了青苔的石阶，接着是</tspan>
+      <tspan x="85" y="264">水面上两只相隔很远的野鸭。</tspan>
+    </text>
+    <rect x="716" y="128" width="304" height="146" rx="22" fill="#041222" opacity=".19"/>
+    <rect x="716" y="118" width="304" height="138" rx="22" fill="url(#panel)" fill-opacity=".965" stroke="#fff" stroke-opacity=".26"/>
+    <text x="750" y="172" font-size="22" font-weight="550">背景透明度</text>
+    <text class="start" x="986" y="172" text-anchor="end" font-size="22">0%</text>
+    <text class="finish" x="986" y="172" text-anchor="end" font-size="22" font-weight="600" style="fill:#72eddb">100%</text>
+    <rect x="755" y="209" width="226" height="8" rx="4" fill="#50636f"/>
+    <rect class="level" x="755" y="209" width="226" height="8" rx="4" fill="#5ddfcb"/>
+    <circle class="thumb" cx="977" cy="213" r="14" fill="#fff"/>
+  </g>
+</svg>
