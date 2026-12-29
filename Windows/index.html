@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>字窗阅读</title>
+  <link rel="stylesheet" href="ui.css">
+  <script src="ui.js" defer></script>
+</head>
+<body>
+  <header id="toolbar" aria-label="浏览器">
+    <img class="brand" src="../Resources/AppIcon.png" alt="字窗阅读" draggable="false">
+    <button id="back" data-command="back" aria-label="后退" title="后退 (Alt + ←)" disabled>
+      <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+    </button>
+    <button id="forward" data-command="forward" aria-label="前进" title="前进 (Alt + →)" disabled>
+      <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+    </button>
+    <button id="reload" data-command="reload" aria-label="刷新" title="刷新 (Ctrl + R)">
+      <svg viewBox="0 0 24 24"><path d="M20 9a8.3 8.3 0 1 0 0 6m0-11v5h-5"/></svg>
+    </button>
+    <button id="home" data-command="home" aria-label="主页" title="主页 (Ctrl + Shift + H)">
+      <svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8m-16-2v11h5v-6h4v6h5V9"/></svg>
+    </button>
+    <div class="location">
+      <input id="address" type="text" aria-label="地址或搜索词" placeholder="输入网址或搜索" autocomplete="off" spellcheck="false">
+    </div>
+    <button id="toggle" data-command="toggle" aria-label="纯文字" title="纯文字 (Ctrl + Shift + R)">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>纯文字</span>
+    </button>
+    <button id="appearance" title="纯文字外观 (Ctrl + ,)" aria-label="纯文字外观">
+      <svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9c0 2-1.2 3-3 3h-2.5a2 2 0 0 0-1.7 3C15 20 14 21 12 21Z"/><path stroke-width="3" d="M7 12h0m2.4-4h0m5.2 0h0m2.4 4h0"/></svg>
+    </button>
+    <div class="caption">
+      <button data-command="minimize" aria-label="最小化" title="最小化"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg></button>
+      <button data-command="maximize" aria-label="最大化或还原" title="最大化或还原"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1"/></svg></button>
+      <button data-command="close" aria-label="关闭" title="关闭"><svg viewBox="0 0 16 16"><path d="m2.5 2.5 11 11m0-11-11 11"/></svg></button>
+    </div>
+  </header>
+
+  <main id="reader" aria-label="网页正文" tabindex="-1" hidden>
+    <div id="pages"></div>
+    <nav id="pager" aria-label="翻章和翻页"></nav>
+  </main>
+  <div id="edges" aria-hidden="true" hidden></div>
+  <div id="notice" role="status" hidden></div>
+
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <div class="panel">
+      <h1 id="settingsTitle">纯文字外观</h1>
+      <div class="sample"><div id="preview">让网页只留下文字。</div></div>
+      <div class="themes" aria-label="配色"></div>
+      <div class="row colors">
+        <label>文字颜色<input id="ink" type="color"></label>
+        <label>背景颜色<input id="paper" type="color"></label>
+      </div>
+      <div>
+        <div class="row">
+          <label for="transparency">背景透明度</label>
+          <output for="transparency" id="percent"></output>
+          <button id="clearPaper"></button>
+        </div>
+        <input id="transparency" type="range" min="0" max="100">
+      </div>
+      <div class="row fonts">
+        <span>字体</span>
+        <div class="switch" role="group" aria-label="字体">
+          <button id="sans">黑体</button>
+          <button id="serif">宋体</button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="size">字号</label>
+        <input id="size" type="range" min="12" max="48">
+        <output for="size" id="points"></output>
+      </div>
+      <label class="row">纯文字模式下窗口置顶<input id="pin" type="checkbox" role="switch"></label>
+      <footer class="row">
+        <button id="reset">恢复默认</button>
+        <button id="done" autofocus>完成</button>
+      </footer>
+    </div>
+  </dialog>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <div class="panel">
+      <h1 id="helpTitle">快捷键提醒</h1>
+      <div class="commands">
+        <section>
+          <h2>浏览</h2>
+          <div>纯文字模式<kbd>Ctrl + Shift + R</kbd></div>
+          <div>返回网页<kbd>Esc</kbd></div>
+          <div>地址栏<kbd>Ctrl + L</kbd></div>
+          <div>后退 / 前进<kbd>Alt + ← / →</kbd></div>
+          <div>刷新<kbd>Ctrl + R</kbd></div>
+          <div>主页<kbd>Ctrl + Shift + H</kbd></div>
+          <div>关闭窗口<kbd>Ctrl + W</kbd></div>
+        </section>
+        <section>
+          <h2>纯文字阅读</h2>
+          <div>逐行滚动<kbd>↑ / ↓</kbd></div>
+          <div>向下翻页<kbd>空格 / PgDn</kbd></div>
+          <div>向上翻页<kbd>Shift + 空格 / PgUp</kbd></div>
+          <div>开头 / 末尾<kbd>Home / End</kbd></div>
+          <div>复制全部<kbd>Ctrl + Shift + C</kbd></div>
+          <div>移动窗口<kbd>拖动留白 / Alt + 拖动</kbd></div>
+        </section>
+        <section>
+          <h2>外观</h2>
+          <div>外观设置<kbd>Ctrl + ,</kbd></div>
+          <div>纯文字置顶<kbd>Ctrl + Alt + P</kbd></div>
+          <div>放大 / 缩小<kbd>Ctrl + = / −</kbd></div>
+          <div>恢复字号<kbd>Ctrl + 0</kbd></div>
+        </section>
+      </div>
+      <small>松开 Ctrl 收起</small>
+    </div>
+  </dialog>
+</body>
+</html>

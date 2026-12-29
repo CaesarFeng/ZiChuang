@@ -1,0 +1,37 @@
+* {box-sizing:border-box}
+html {color-scheme:light; background:#fafaf7; color:#263e3a}
+body {width:min(100% - 84px, 1020px); margin:0 auto; font-family:-apple-system, "PingFang SC",sans-serif}
+::selection {background:#bfe5de}
+nav, nav div {display:flex; justify-content:space-between; align-items:center}
+nav {padding:26px 3px 22px; gap:18px; color:#5c716d; font-size:13px}
+nav div {gap:8px}
+strong {font-size:21px; font-weight:600; letter-spacing:2px; color:#145854}
+.brand span {border-left:1px solid #c5cfcb; line-height:1; padding-left:15px; margin-left:4px; letter-spacing:1.5px}
+kbd {font:12px/21px -apple-system,sans-serif; border:1px solid #cdd6d2; border-radius:5px;
+     color:#37514b; padding:0 6px; background:#fff; box-shadow:0 1px 0 #e4eae7}
+.tips span+ kbd {margin-left:10px}
+header {height:clamp(218px, 30vw, 318px); position:relative; overflow:hidden; border-radius:15px; background:#e9ebe0}
+header img {height:100%; width:100%; object-fit:cover; position:absolute; inset:0}
+h1,p {font-family:"Songti SC","STSong",serif}
+h1 {position:absolute; top:21%; left:8%; font-size:clamp(34px,5.2vw,58px); font-weight:700; letter-spacing:.13em; margin:0; color:#143f40}
+h1:before {content:""; display:block; width:29px; height:3px; background:#c9774a; margin-bottom:16px}
+section {max-width:710px; margin:34px auto 48px}
+p {line-height:1.96; font-size:clamp(18px,2.04vw,21px); text-align:justify; letter-spacing:.035em; margin:0 0 .95em}
+.across header img {filter:sepia(.17) saturate(1.16) brightness(1.03)}
+a {color:#116462; text-underline-offset:.23em; text-decoration-thickness:1px}
+a:hover {color:#95431c}
+.chapter {max-width:710px; margin:0 auto; padding:0 0 20px; font-size:16px; font-weight:600}
+.chapter a {padding:8px 0}
+.chapter span {font-size:14px; letter-spacing:.12em; font-weight:400}
+footer {max-width:710px; font-size:13px; line-height:1.8; border-top:1px solid #d4dfdb; color:#5c716d; padding:20px 0 32px; margin:0 auto}
+@media(max-width:800px) {
+  body {width:calc(100% - 52px)}
+  .tips {gap:5px}
+  .tips span+ kbd {margin-left:3px}
+  .brand span {display:none}
+  header img {object-position:62% center}
+}
+@media(max-width:650px) {
+  .tips .optional {display:none}
+  header {height:185px}
+}

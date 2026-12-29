@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+dist/
+tmp/
+*.app/
+*.zip
+node_modules/
+__pycache__/
